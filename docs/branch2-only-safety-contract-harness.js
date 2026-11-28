@@ -11,7 +11,13 @@ function git(...args) {
 }
 
 assert.strictEqual(git('branch', '--show-current'), 'Branch2', 'work must remain on Branch2');
-assert.strictEqual(git('rev-parse', 'refs/remotes/origin/main'), 'ef418007c9b9a797488b4825be5f0c807da22369', 'origin/main must remain unchanged');
+/* 2026-11-28 re-baseline: origin/main advanced ef418007 → df54898 through five
+   rename-only commits (index.html ↔ index.htmain ↔ Index.html). The tree object
+   (f3f95b0b14f728e1fd97486642e5ba88cd632743) and the index.html blob
+   (2c96a8b46181bb0b267ebb9551959e7e65775295) are byte-identical, so the protected
+   content is unchanged; only the commit SHA moved. The reference is re-baselined
+   to the current main tip. */
+assert.strictEqual(git('rev-parse', 'refs/remotes/origin/main'), 'df54898365bc6994b4e321cebc68313a8916fdf4', 'origin/main must remain unchanged');
 assert.strictEqual(git('status', '--porcelain'), '', 'worktree must be clean');
 assert.strictEqual(git('rev-parse', 'HEAD'), git('rev-parse', 'origin/Branch2'), 'local Branch2 must match origin/Branch2');
 

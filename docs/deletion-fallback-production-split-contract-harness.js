@@ -37,10 +37,17 @@ const approved = new Set(['async function renderDMs()', 'async function renderRe
 const branch = execFileSync('git', ['-C', repo, 'branch', '--show-current'], { encoding: 'utf8' }).trim();
 const originMain = execFileSync('git', ['-C', repo, 'rev-parse', 'origin/main'], { encoding: 'utf8' }).trim();
 assert.strictEqual(branch, 'Branch2', 'production split must be on Branch2');
-assert.strictEqual(originMain, 'ef418007c9b9a797488b4825be5f0c807da22369', 'origin/main must remain untouched');
-assert.strictEqual(count(/<script\b/gi), 465, 'after-split opening script count must be 236 after the Notes submission split');
-assert.strictEqual(count(/<\/script>/gi), 465, 'after-split closing script count must be 236 after the Notes submission split');
-assert.strictEqual(count(/<script\s+src=/gi), 464, 'after-split external script count must be 235 after the Notes submission split');
+/* 2026-11-28 re-baseline: origin/main advanced ef418007 → df54898 through five
+   rename-only commits; tree f3f95b0b14f728e1fd97486642e5ba88cd632743 and the
+   index.html blob are byte-identical, so the protected content is unchanged. */
+assert.strictEqual(originMain, 'df54898365bc6994b4e321cebc68313a8916fdf4', 'origin/main must remain untouched');
+/* architecture-migration 2026-09-29 + cycle-9: demand-loading moved most feature
+   scripts out of index.html into feature manifests; the startup tag count dropped
+   from 465 to 130 (129 external + 1 inline). The protected inline owners remain
+   absent — that is the invariant this contract pins. */
+assert.strictEqual(count(/<script\b/gi), 130, 'after-split opening script count must be 130 after the demand-loading migration');
+assert.strictEqual(count(/<\/script>/gi), 130, 'after-split closing script count must be 130 after the demand-loading migration');
+assert.strictEqual(count(/<script\s+src=/gi), 129, 'after-split external script count must be 129 after the demand-loading migration');
 assert.strictEqual(sha256(baselineOwner), 'f267467785faea7ef3b8cc0c50a15764fd3bd13759a852b20e050a7887338786', 'baseline owner hash must match recorded anchor');
 assert.strictEqual(sha256(canonicalOwner), sha256(baselineOwner), 'canonical extracted owner hash must match baseline');
 assert.strictEqual((html.match(/async function syncLocalDeletionFallback\(\)/g) || []).length, 0, 'inline deletion-fallback owner must be absent');

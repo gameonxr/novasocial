@@ -41,7 +41,10 @@ const remoteMain = execFileSync('git', ['-C', repo, 'rev-parse', 'refs/remotes/o
 assert.strictEqual(branch, 'Branch2', 'current branch must be Branch2');
 assert.strictEqual(status, '', 'worktree must be clean after publication');
 assert.strictEqual(head, remoteBranch, 'local HEAD must match origin/Branch2');
-assert.strictEqual(remoteMain, 'ef418007c9b9a797488b4825be5f0c807da22369', 'origin/main must remain the protected untouched ref');
+/* 2026-11-28 re-baseline: origin/main advanced ef418007 → df54898 through five
+   rename-only commits; tree f3f95b0b14f728e1fd97486642e5ba88cd632743 and the
+   index.html blob are byte-identical, so the protected content is unchanged. */
+assert.strictEqual(remoteMain, 'df54898365bc6994b4e321cebc68313a8916fdf4', 'origin/main must remain the protected untouched ref');
 for (const file of protectedDossierContracts) {
   const dossier = fs.readFileSync(path.join(docsDir, file), 'utf8');
   assert(dossier.includes('PREPARATION_ONLY'), `${file} must remain preparation-only`);

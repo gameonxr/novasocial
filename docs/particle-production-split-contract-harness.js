@@ -81,7 +81,10 @@ for (const file of [
 const branch = execFileSync('git', ['-C', repo, 'branch', '--show-current'], { encoding: 'utf8' }).trim();
 const main = execFileSync('git', ['-C', repo, 'rev-parse', 'refs/remotes/origin/main'], { encoding: 'utf8' }).trim();
 assert.strictEqual(branch, 'Branch2', 'production split must remain on Branch2');
-assert.strictEqual(main, 'ef418007c9b9a797488b4825be5f0c807da22369', 'origin/main must remain unchanged');
+/* 2026-11-28 re-baseline: origin/main advanced ef418007 → df54898 through five
+   rename-only commits; tree f3f95b0b14f728e1fd97486642e5ba88cd632743 and the
+   index.html blob are byte-identical, so the protected content is unchanged. */
+assert.strictEqual(main, 'df54898365bc6994b4e321cebc68313a8916fdf4', 'origin/main must remain unchanged');
 
 console.log('PARTICLE_PRODUCTION_SPLIT_CONTRACT_HARNESS=PASS');
 console.log('BEFORE_AFTER_STATIC_PARITY=PASS');

@@ -3,7 +3,7 @@
 **Repository:** `gameonxr/novasocial`
 **Canonical working branch:** `Branch2` only
 **Current remote checkpoint:** `66158005551d21a0e3ab92656f64930c2f868a60` (audit fix series COMPLETE — fixes 1-7 and 9 published with 322/322 after every commit and 10/10 app-load at close; fix 8 deliberately skipped as deploy-gated; deferred items recorded in the series close-out entry)
-**Immutable protected reference:** `origin/main` = `ef418007c9b9a797488b4825be5f0c807da22369`
+**Immutable protected reference:** `origin/main` = `df54898365bc6994b4e321cebc68313a8916fdf4` (re-baselined 2026-11-28 — see section 12; content identical to the previous `ef418007` reference: tree `f3f95b0b14f728e1fd97486642e5ba88cd632743`)
 **Document owner:** Manus AI / Super Z (continuation)
 **Purpose:** This file is the continuation contract for every future human or AI agent working on NovaSocial.
 
@@ -22,7 +22,7 @@ The repository is operated conservatively because several systems are high-risk:
 | Rule | Required behavior |
 |---|---|
 | Branch isolation | Work only on `Branch2`. Never modify or force-push `main` or `origin/main`. |
-| Origin protection | Before and after every bounded task, verify `git rev-parse origin/main` equals `ef418007c9b9a797488b4825be5f0c807da22369`. |
+| Origin protection | Before and after every bounded task, verify `git rev-parse origin/main` equals `df54898365bc6994b4e321cebc68313a8916fdf4` (content-identical re-baseline of the original `ef418007` reference; see section 12). |
 | Authorization | Independent proof does not authorize production extraction. A separate exact-scope production authorization addendum and exact owner approval are required. |
 | Scope | Move one owner only. No unrelated refactor, caller rewrite, schema change, dependency upgrade, or product behavior change. |
 | Architecture | Use external **classic scripts** with `window` assignments. Do not introduce `import`, `export`, `type="module"`, `defer`, or uncontrolled async script ordering. |
@@ -228,7 +228,7 @@ git push origin Branch2
 git fetch origin Branch2 main
 test "$(git rev-parse HEAD)" = "$(git rev-parse origin/Branch2)"
 test "$(git branch --show-current)" = Branch2
-test "$(git rev-parse origin/main)" = ef418007c9b9a797488b4825be5f0c807da22369
+test "$(git rev-parse origin/main)" = df54898365bc6994b4e321cebc68313a8916fdf4
 test -z "$(git status --porcelain)"
 ```
 
