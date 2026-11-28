@@ -68,6 +68,11 @@ function makeEnv(scriptFailUrls) {
   };
   const win = {
     window: null, console, document: doc, setTimeout,
+    /* 2026-11-28 env sync: the 2026-09-30 loader failure-hardening registers a
+       window 'error' listener at module evaluation, so the synthetic window must
+       accept listener registration. */
+    addEventListener: function () {},
+    clearTimeout: clearTimeout,
     localStorage: { getItem: () => null },
     FEATURE_MANIFESTS: { admin: manifestList },
   };

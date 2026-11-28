@@ -59,6 +59,11 @@ function makeEnv(docScriptSrcs, scriptFailUrls) {
     console: console,
     document: doc,
     setTimeout: setTimeout,
+    /* 2026-11-28 env sync: the 2026-09-30 loader failure-hardening registers a
+       window 'error' listener at module evaluation (uncaught script-error ring
+       buffer), so the synthetic window must accept listener registration. */
+    addEventListener: function () {},
+    clearTimeout: clearTimeout,
     localStorage: { getItem: function () { return null; } },
     FEATURE_MANIFESTS: { test: ['src/features/test-a.js', 'src/features/test-b.js'] },
     TAB_FEATURES: { home: 'home', explore: 'explore', reels: 'reels', dms: 'dms', notifs: 'notifications', profile: 'profile' },
@@ -93,10 +98,14 @@ function loadLoaderInto(env) {
       allPaths.push(p);
     }
   }
-  /* architecture-migration 2026-09-29: the notes-bar subsystem is intentionally
-     shared between the dms chunk (renders at the top of the DMs screen) and the
-     reels/notes chunks — the loader dedupes per URL, so a shared file evaluates once. */
-  const SHARED_OK = /^src\/features\/notes\/(notes-bar|load-notes-feed|notes-reaction-owner)\.js$/;
+  /* architecture-migration 2026-09-29 + cycle-9 dual-membership sync: the notes-bar
+     subsystem is intentionally shared between the dms chunk (renders at the top of
+     the DMs screen) and the reels/notes chunks. Cycle 9 additionally documented the
+     DMs chunk's dual membership for the story swipe/heart gesture files and the two
+     note audio-chaining files (the dms bubbles invoke those inline handlers), so the
+     shared set is now the nine files below. The loader dedupes per URL, so a shared
+     file evaluates once. */
+  const SHARED_OK = /^src\/features\/(notes\/(notes-bar|load-notes-feed|notes-reaction-owner|play-next-audio|change-audio-speed)|stories\/(swipe-start|swipe-move|swipe-end|heart-react))\.js$/;
   const counts = {};
   for (const p of allPaths) counts[p] = (counts[p] || 0) + 1;
   const dupes = Object.entries(counts).filter(([p, n]) => n > 1 && !SHARED_OK.test(p));

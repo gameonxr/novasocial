@@ -85,7 +85,7 @@ function makeEnv(manifests, scriptFailUrls) {
       },
     },
   };
-  const win = { window: null, console, document: doc, setTimeout, localStorage: { getItem: () => null }, FEATURE_MANIFESTS: manifests };
+  const win = { window: null, console, document: doc, setTimeout, clearTimeout, addEventListener: function () {}, localStorage: { getItem: () => null }, FEATURE_MANIFESTS: manifests }; // 2026-11-28 env sync: loader failure-hardening registers a window 'error' listener at evaluation
   win.window = win;
   return { win, state };
 }
