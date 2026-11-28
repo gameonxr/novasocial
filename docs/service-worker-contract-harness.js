@@ -3,10 +3,15 @@ const fs = require('fs');
 
 const serviceWorker = fs.readFileSync('/home/z/my-project/novasocial/sw.js', 'utf8');
 
-assert(serviceWorker.includes("const CACHE_NAME = 'novasocial-v1';"), 'service worker cache name must remain stable');
+/* 2026-11-28 contract sync: the 2026-09-30 cache-poison repair (commit 822d0b8c)
+   deliberately bumped the cache name v1 → v2 so deploy-time invalidation drops
+   any v1 entry that the old non-OK-caching bug stored. The contract now pins v2
+   AND the two non-OK guards that motivated the bump. */
+assert(serviceWorker.includes("const CACHE_NAME = 'novasocial-v2';"), 'service worker cache name must remain at the post-repair v2');
 for (const url of ['/', '/index.html', '/icon-192.png', '/icon-180.png', '/manifest.json']) {
   assert(serviceWorker.includes(`'${url}'`), `service worker shell cache must include ${url}`);
 }
+assert((serviceWorker.match(/if \(response && response\.ok\) \{/g) || []).length === 2, 'both navigation and asset cache-put paths must retain the non-OK guard');
 
 assert(serviceWorker.includes("self.addEventListener('install'"), 'install handler must remain');
 assert(serviceWorker.includes("self.addEventListener('activate'"), 'activate handler must remain');
@@ -36,7 +41,7 @@ assert(serviceWorker.includes('clients.openWindow(targetUrl)'), 'notificationcli
 assert(!/importScripts\s*\(|<script\b|src\/core|src\/features/.test(serviceWorker), 'service worker must remain isolated from application modules');
 
 console.log('SERVICE_WORKER_CONTRACT_HARNESS=PASS');
-console.log('CACHE_NAME=novasocial-v1');
+console.log('CACHE_NAME=novasocial-v2');
 console.log('SHELL_URLS=5');
 console.log('LIFECYCLE_HANDLERS=2');
 console.log('PUSH_HANDLERS=2');
