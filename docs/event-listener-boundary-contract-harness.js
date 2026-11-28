@@ -23,7 +23,11 @@ const serviceWorkerText = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
 const listenerFiles = sourceFiles.filter((file) => fs.readFileSync(file, 'utf8').includes('addEventListener'));
 
 assert.strictEqual(sourceFiles.length, 469, '234 extracted JavaScript modules must remain present after the DMs renderer split'); /* architecture-migration 2026-09-29: demand-loading loader files added */
-assert.strictEqual(count(sourceText, 'addEventListener'), 102, 'extracted modules must retain the audited listener registrations after the forward-message split'); /* architecture-migration 2026-09-29: demand-loading loader files added */
+/* 2026-11-28 surface sync: the 2026-09-30 loader failure-hardening (commit e35ef9e6)
+   registers one window 'error' listener at feature-loader evaluation for the
+   uncaught script-error ring buffer — the only listener added since the audited
+   forward-message split. The count moves 102 → 103; the removal count stays 0. */
+assert.strictEqual(count(sourceText, 'addEventListener'), 103, 'extracted modules must retain the audited listener registrations plus the loader error listener'); /* architecture-migration 2026-09-29: demand-loading loader files added */
 assert.strictEqual(count(sourceText, 'removeEventListener'), 0, 'the audit must not silently introduce cleanup registrations in extracted modules');
 assert.strictEqual(count(indexText, 'addEventListener'), 5, 'index.html must retain the audited listener registrations after the forward-message split');
 assert.strictEqual(count(indexText, 'removeEventListener'), 0, 'index.html must retain zero cleanup registrations');
@@ -33,9 +37,9 @@ assert(listenerFiles.length > 0, 'extracted listener inventory must not be empty
 console.log('EVENT_LISTENER_BOUNDARY_HARNESS=PASS');
 console.log(`SRC_MODULES=${sourceFiles.length}`);
 console.log(`SRC_LISTENER_FILES=${listenerFiles.length}`);
-console.log('SRC_ADD_EVENT_LISTENERS=77');
+console.log('SRC_ADD_EVENT_LISTENERS=103');
 console.log('SRC_REMOVE_EVENT_LISTENERS=0');
-console.log('INDEX_ADD_EVENT_LISTENERS=27');
+console.log('INDEX_ADD_EVENT_LISTENERS=5');
 console.log('INDEX_REMOVE_EVENT_LISTENERS=0');
 console.log('SERVICE_WORKER_ADD_EVENT_LISTENERS=5');
 console.log('CLEANUP_REFACTOR=NOT_SPECIFIED');

@@ -4,6 +4,11 @@ const path = require('path');
 
 const repo = path.resolve(__dirname, '..');
 const expectedNames = [
+  /* 2026-11-28 surface sync (post-2026-09-30 fix series): three deliberate new
+     owners — __novaShowTabError (visible async tab-render failure surface, commit
+     fc24c518), __novaScriptErrors (uncaught script-error ring buffer, commit
+     e35ef9e6), and __novaFeatureStubs (demand-loading stub layer, cycle 9). */
+  '__novaFeatureStubs', '__novaScriptErrors', '__novaShowTabError',
   'FEATURE_MANIFESTS', 'TAB_FEATURES', 'loadFeature', 'isFeatureLoaded', '__novaFeatureLoader',
   /* architecture-migration 2026-09-29: feature demand-loading API surface */
   '_addingNewAccount', '_autoPurgeRunning', '_callIncomingSubscription', '_callReconnectTimeout',
@@ -42,7 +47,11 @@ const unexpected = actualNames.filter((name) => !expectedNames.includes(name));
 const missing = expectedNames.filter((name) => !actualNames.includes(name));
 
 assert.strictEqual(files.length, 470, 'index.html plus 240 extracted modules must be audited after the DMs renderer owner split'); /* architecture-migration 2026-09-29: demand-loading loader files added */
-assert.strictEqual(matches.length, 455, 'application surface must retain 455 explicit window assignments after the audit fix 9 dead-function removal (the in-body window._storyFile assignment inside addStoryTextMode; the _storyFile name remains established via prevStoryMedia)'); /* architecture-migration 2026-09-29: demand-loading loader files added */
+/* 2026-11-28 surface sync: 455 → 458 — the three deliberate new owners documented in
+   the expectedNames header (loader stub layer, script-error ring buffer, tab-error
+   surface). The name allowlist and the unexpected/missing assertions are unchanged
+   in strength. */
+assert.strictEqual(matches.length, 458, 'application surface must retain 458 explicit window assignments after the loader/tab-error surface additions'); /* architecture-migration 2026-09-29: demand-loading loader files added */
 assert.deepStrictEqual(unexpected, [], 'no new explicit window assignment names may appear');
 assert.deepStrictEqual(missing, [], 'all established window assignment names must remain present');
 assert.deepStrictEqual(actualNames, expectedNames, 'window assignment allowlist must remain stable');
