@@ -26,10 +26,12 @@ for (const modulePath of modules) {
   if (occurrences === 0 && manifestOccurrences === 0) missing.push(modulePath);
   /* transitional state: not-yet-migrated features legitimately appear in BOTH the
      HTML (eager tag) and the manifest; what is forbidden is TWO tags. A file may
-     appear in at most TWO manifest chunks when it is a documented shared subsystem
-     (notes-bar renders in both the DMs screen and the Reels view — per-URL loader
-     dedup guarantees single evaluation). */
-  const SHARED_SUBSYSTEM = /src\/features\/notes\/(notes-bar|load-notes-feed|notes-reaction-owner)\.js$/.test(modulePath);
+     appear in at most TWO manifest chunks when it is a documented shared subsystem.
+     The notes-bar subsystem serves notes+dms+reels (3 chunks); cycle 9 additionally
+     documented the dms chunk's dual membership for the story swipe/heart gesture
+     files and the two note audio-chaining files (dms bubbles invoke those inline
+     handlers). Per-URL loader dedup guarantees single evaluation. */
+  const SHARED_SUBSYSTEM = /src\/features\/(notes\/(notes-bar|load-notes-feed|notes-reaction-owner|play-next-audio|change-audio-speed)|stories\/(swipe-start|swipe-move|swipe-end|heart-react))\.js$/.test(modulePath);
   if (occurrences > 1 || manifestOccurrences > (SHARED_SUBSYSTEM ? 3 : 1)) duplicates.push(`${modulePath}:${occurrences}+${manifestOccurrences}`);
 }
 assert.deepStrictEqual(missing, [], 'no extracted JavaScript module may be unreferenced');
