@@ -24,6 +24,14 @@ const swSource = fs.readFileSync(swPath, 'utf8');
 const ORIGIN = 'http://127.0.0.1:8123';
 const normalizeUrl = (value) => /^https?:/.test(value) ? value : ORIGIN + (value.startsWith('/') ? value : '/' + value);
 
+const versionMatch = swSource.match(/const CACHE_VERSION = (\d+);/);
+const releaseMatch = swSource.match(/const RELEASE_ID = '([^']*)';/);
+assert(versionMatch && releaseMatch, 'sw.js must declare CACHE_VERSION and RELEASE_ID');
+const CACHE_VERSION = versionMatch[1];
+const RELEASE_ID = releaseMatch[1];
+const CACHE_NAME = 'novasocial-v' + CACHE_VERSION + '-' + RELEASE_ID;
+const ROLLBACK_CACHE_NAME = 'novasocial-v' + (Number(CACHE_VERSION) - 1) + '-' + RELEASE_ID;
+
 function createEnvironment({ failUrls = [], initialCaches = new Map(), fetchImpl = null, sourceOverride = null } = {}) {
   const calls = {
     skipWaiting: 0,
@@ -145,8 +153,8 @@ function cacheNames(env) {
     await runInstall(env);
     assert.strictEqual(env.calls.skipWaiting, 1, 'successful install must call skipWaiting exactly once');
     const names = cacheNames(env);
-    assert(names.indexOf('novasocial-v2') !== -1, 'successful install must create the cache');
-    const entries = Array.from(env.cacheStore.get('novasocial-v2').keys()).map((url) => new URL(url).pathname).sort();
+    assert(names.indexOf(CACHE_NAME) !== -1, 'successful install must create the cache');
+    const entries = Array.from(env.cacheStore.get(CACHE_NAME).keys()).map((url) => new URL(url).pathname).sort();
     assert.strictEqual(JSON.stringify(entries), JSON.stringify(['/', '/icon-180.png', '/icon-192.png', '/index.html', '/manifest.json']), 'successful install must cache all five shell assets');
     console.log('P1 PASS — successful installation caches 5 shell assets and calls skipWaiting once');
   }
@@ -160,7 +168,7 @@ function cacheNames(env) {
     assert(rejected, 'mandatory asset failure must reject installation');
     assert(message.indexOf('/index.html') !== -1, 'rejection must name the failed mandatory asset');
     assert.strictEqual(env.calls.skipWaiting, 0, 'skipWaiting must not run when a mandatory asset fails');
-    const entries = env.cacheStore.has('novasocial-v2') ? Array.from(env.cacheStore.get('novasocial-v2').keys()) : [];
+    const entries = env.cacheStore.has(CACHE_NAME) ? Array.from(env.cacheStore.get(CACHE_NAME).keys()) : [];
     assert(entries.indexOf('/index.html') === -1, 'failed mandatory asset must not be present in the cache');
     console.log('P2 PASS — mandatory asset failure rejects install and blocks skipWaiting');
   }
@@ -172,7 +180,7 @@ function cacheNames(env) {
     try { await runInstall(env); } catch (error) { rejected = true; }
     assert(!rejected, 'optional asset failure must not reject installation');
     assert.strictEqual(env.calls.skipWaiting, 1, 'optional asset failure must still allow skipWaiting');
-    const entries = Array.from(env.cacheStore.get('novasocial-v2').keys()).map((url) => new URL(url).pathname).sort();
+    const entries = Array.from(env.cacheStore.get(CACHE_NAME).keys()).map((url) => new URL(url).pathname).sort();
     assert(entries.indexOf('/index.html') !== -1 && entries.indexOf('/') !== -1 && entries.indexOf('/manifest.json') !== -1, 'mandatory assets must remain cached when an optional asset fails');
     assert(env.calls.warnings.some((line) => line.indexOf('/icon-180.png') !== -1), 'optional failure must be logged');
     console.log('P3 PASS — optional asset failure is logged without failing installation');
@@ -193,36 +201,36 @@ function cacheNames(env) {
   // ── 5. Activation cache cleanup ─────────────────────────────────────────
   {
     const initial = new Map([
-      ['novasocial-v1', new Map([['/old', { ok: true, status: 200 }]])],
-      ['novasocial-v2', new Map([['/new', { ok: true, status: 200 }]])],
+      [ROLLBACK_CACHE_NAME, new Map([['/old', { ok: true, status: 200 }]])],
+      [CACHE_NAME, new Map([['/new', { ok: true, status: 200 }]])],
     ]);
     const env = createEnvironment({ initialCaches: initial });
     await fire(env, 'activate', activateEvent());
-    assert.deepStrictEqual(env.calls.deletedCaches, ['novasocial-v1'], 'activation must delete only non-current caches');
-    assert(env.cacheStore.has('novasocial-v2'), 'activation must keep the current cache');
+    assert.deepStrictEqual(env.calls.deletedCaches, [ROLLBACK_CACHE_NAME], 'activation must delete only non-current caches');
+    assert(env.cacheStore.has(CACHE_NAME), 'activation must keep the current cache');
     assert.strictEqual(env.calls.claim, 1, 'activation must claim clients');
     console.log('P5 PASS — activation deletes old caches and keeps the current cache');
   }
 
   // ── 6. Rollback activation keeps the rolled-back cache ──────────────────
   {
-    const rollbackSource = swSource.replace("const CACHE_NAME = 'novasocial-v2';", "const CACHE_NAME = 'novasocial-v1';");
+    const rollbackSource = swSource.replace('const CACHE_VERSION = ' + CACHE_VERSION + ';', 'const CACHE_VERSION = ' + (Number(CACHE_VERSION) - 1) + ';');
     assert(rollbackSource !== swSource, 'rollback fixture must change the cache name');
     const initial = new Map([
-      ['novasocial-v1', new Map([['/old', { ok: true, status: 200 }]])],
-      ['novasocial-v2', new Map([['/new', { ok: true, status: 200 }]])],
+      [ROLLBACK_CACHE_NAME, new Map([['/old', { ok: true, status: 200 }]])],
+      [CACHE_NAME, new Map([['/new', { ok: true, status: 200 }]])],
     ]);
     const env = createEnvironment({ initialCaches: initial, sourceOverride: rollbackSource });
     await fire(env, 'activate', activateEvent());
-    assert.deepStrictEqual(env.calls.deletedCaches, ['novasocial-v2'], 'rollback activation must delete the newer cache');
-    assert(env.cacheStore.has('novasocial-v1'), 'rollback activation must keep the rolled-back cache');
+    assert.deepStrictEqual(env.calls.deletedCaches, [CACHE_NAME], 'rollback activation must delete the newer cache');
+    assert(env.cacheStore.has(ROLLBACK_CACHE_NAME), 'rollback activation must keep the rolled-back cache');
     console.log('P6 PASS — rollback activation keeps the previous cache and removes the newer one');
   }
 
   // ── 7. Offline navigation fallback ──────────────────────────────────────
   {
     const initial = new Map([
-      ['novasocial-v2', new Map([[ORIGIN + '/', { ok: true, status: 200, body: 'cached-shell' }]])],
+      [CACHE_NAME, new Map([[ORIGIN + '/', { ok: true, status: 200, body: 'cached-shell' }]])],
     ]);
     const env = createEnvironment({ initialCaches: initial, fetchImpl: async () => { throw new Error('offline'); } });
     const response = await fire(env, 'fetch', fetchEvent(ORIGIN + '/', 'navigate'));
@@ -235,12 +243,12 @@ function cacheNames(env) {
     const env = createEnvironment({ fetchImpl: async (url) => ({ ok: false, status: 404, body: 'missing' }) });
     const nav = await fire(env, 'fetch', fetchEvent(ORIGIN + '/missing-page', 'navigate'));
     assert(nav && nav.status === 404, 'navigation non-OK must return the response');
-    assert(!env.cacheStore.has('novasocial-v2') || !env.cacheStore.get('novasocial-v2').has(ORIGIN + '/missing-page'), 'navigation non-OK must not be cached');
+    assert(!env.cacheStore.has(CACHE_NAME) || !env.cacheStore.get(CACHE_NAME).has(ORIGIN + '/missing-page'), 'navigation non-OK must not be cached');
 
     const env2 = createEnvironment({ fetchImpl: async (url) => ({ ok: false, status: 404, body: 'missing' }) });
     const asset = await fire(env2, 'fetch', fetchEvent(ORIGIN + '/missing.js'));
     assert(asset && asset.status === 404, 'asset non-OK must return the response');
-    assert(!env2.cacheStore.has('novasocial-v2') || !env2.cacheStore.get('novasocial-v2').has(ORIGIN + '/missing.js'), 'asset non-OK must not be cached');
+    assert(!env2.cacheStore.has(CACHE_NAME) || !env2.cacheStore.get(CACHE_NAME).has(ORIGIN + '/missing.js'), 'asset non-OK must not be cached');
     console.log('P8 PASS — non-OK responses are returned but never cached');
   }
 

@@ -4,10 +4,16 @@
 // Phase 3: push event handler + notificationclick handler
 // ═══════════════════════════════════════════════════════════════
 
-const CACHE_NAME = 'novasocial-v2'; // POST-MIGRATION REPAIR: bumped from v1 —
-// deploy-time invalidation drops every v1 entry, including any 404/error
-// responses the old non-OK-caching bug stored. Bump this name on every
-// release so stale/poisoned entries can never outlive a deploy.
+// Cache versioning: CACHE_VERSION changes only when the cache schema or policy
+// changes. RELEASE_ID is stamped at release time by scripts/stamp-sw-release.js
+// as a 14-digit UTC timestamp (YYYYMMDDHHMMSS). The placeholder below is never
+// deployable: scripts/stamp-sw-release.js --check rejects it, and the release
+// contract harness verifies that guard in both states.
+// History: v1 -> v2 (2026-09-30 cache-poison repair); v3 (Phase 2 install
+// verification + release-time stamping).
+const CACHE_VERSION = 3;
+const RELEASE_ID = '00000000000000'; // stamped by scripts/stamp-sw-release.js
+const CACHE_NAME = 'novasocial-v' + CACHE_VERSION + '-' + RELEASE_ID;
 
 // Mandatory shell assets: the offline document and PWA metadata. If any of
 // these fail to cache, installation fails and the previous worker stays active.

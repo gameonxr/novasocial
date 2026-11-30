@@ -1,13 +1,41 @@
 const assert = require('assert');
 const fs = require('fs');
+const path = require('path');
+const { spawnSync } = require('child_process');
 
-const serviceWorker = fs.readFileSync('/home/z/my-project/novasocial/sw.js', 'utf8');
+const repo = path.resolve(__dirname, '..');
+const serviceWorker = fs.readFileSync(path.join(repo, 'sw.js'), 'utf8');
 
 /* 2026-11-28 contract sync: the 2026-09-30 cache-poison repair (commit 822d0b8c)
    deliberately bumped the cache name v1 → v2 so deploy-time invalidation drops
    any v1 entry that the old non-OK-caching bug stored. The contract now pins v2
    AND the two non-OK guards that motivated the bump. */
-assert(serviceWorker.includes("const CACHE_NAME = 'novasocial-v2';"), 'service worker cache name must remain at the post-repair v2');
+/* 2026-11-30 Phase 2 (owner-approved B): the cache name is composed from
+   CACHE_VERSION and a release-time RELEASE_ID. RELEASE_ID is a 14-digit UTC
+   timestamp stamped by scripts/stamp-sw-release.js. The placeholder is allowed
+   in the repository but must never be deployable; the release script's --check
+   mode and this harness enforce that in both states. */
+assert(serviceWorker.includes("const CACHE_NAME = 'novasocial-v' + CACHE_VERSION + '-' + RELEASE_ID;"), 'cache name must be composed from CACHE_VERSION and RELEASE_ID');
+const cacheVersionMatch = serviceWorker.match(/const CACHE_VERSION = (\d+);/);
+assert(cacheVersionMatch, 'CACHE_VERSION must be an integer');
+const releaseIdMatch = serviceWorker.match(/const RELEASE_ID = '([^']*)';/);
+assert(releaseIdMatch, 'RELEASE_ID must be declared');
+const RELEASE_PLACEHOLDER = '00000000000000';
+assert(releaseIdMatch[1] === RELEASE_PLACEHOLDER || /^\d{14}$/.test(releaseIdMatch[1]), 'RELEASE_ID must be the known placeholder or a 14-digit UTC timestamp');
+assert(!/const RELEASE_ID = '\d{8}-\d{6}'/.test(serviceWorker), 'RELEASE_ID must not use the inconsistent YYYYMMDD-HHMMSS format');
+
+/* Release-process guard: the stamping script must exist, and its --check mode
+   must reject the placeholder while accepting a stamped release id. The harness
+   asserts the correct outcome for whichever state the repository is in. */
+const stampScript = path.join(repo, 'scripts', 'stamp-sw-release.js');
+assert(fs.existsSync(stampScript), 'release stamping script must exist at scripts/stamp-sw-release.js');
+const releaseCheck = spawnSync(process.execPath, [stampScript, '--check'], { encoding: 'utf8' });
+if (releaseIdMatch[1] === RELEASE_PLACEHOLDER) {
+  assert.notStrictEqual(releaseCheck.status, 0, 'release --check must reject the placeholder');
+  assert(String(releaseCheck.stderr).indexOf('placeholder') !== -1, 'release --check must name the placeholder problem clearly');
+} else {
+  assert.strictEqual(releaseCheck.status, 0, 'release --check must accept a stamped release id');
+}
 for (const url of ['/', '/index.html', '/icon-192.png', '/icon-180.png', '/manifest.json']) {
   assert(serviceWorker.includes(`'${url}'`), `service worker shell cache must include ${url}`);
 }
@@ -41,7 +69,9 @@ assert(serviceWorker.includes('clients.openWindow(targetUrl)'), 'notificationcli
 assert(!/importScripts\s*\(|<script\b|src\/core|src\/features/.test(serviceWorker), 'service worker must remain isolated from application modules');
 
 console.log('SERVICE_WORKER_CONTRACT_HARNESS=PASS');
-console.log('CACHE_NAME=novasocial-v2');
+console.log('CACHE_NAME=novasocial-v' + cacheVersionMatch[1] + '-' + releaseIdMatch[1]);
+console.log('RELEASE_ID=' + releaseIdMatch[1]);
+console.log('RELEASE_CHECK=' + (releaseIdMatch[1] === RELEASE_PLACEHOLDER ? 'REJECTED_PLACEHOLDER' : 'ACCEPTED'));
 console.log('SHELL_URLS=5');
 console.log('LIFECYCLE_HANDLERS=2');
 console.log('PUSH_HANDLERS=2');
