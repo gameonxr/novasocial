@@ -8,20 +8,36 @@ const CACHE_NAME = 'novasocial-v2'; // POST-MIGRATION REPAIR: bumped from v1 —
 // deploy-time invalidation drops every v1 entry, including any 404/error
 // responses the old non-OK-caching bug stored. Bump this name on every
 // release so stale/poisoned entries can never outlive a deploy.
-const CACHE_URLS = [
-  '/',
-  '/index.html',
-  '/icon-192.png',
-  '/icon-180.png',
-  '/manifest.json'
-];
+
+// Mandatory shell assets: the offline document and PWA metadata. If any of
+// these fail to cache, installation fails and the previous worker stays active.
+// Optional shell assets: icons enhance the PWA but are not required to render.
+const MANDATORY_SHELL = new Set(['/', '/index.html', '/manifest.json']);
+const OPTIONAL_SHELL = new Set(['/icon-192.png', '/icon-180.png']);
+const CACHE_URLS = Array.from(MANDATORY_SHELL).concat(Array.from(OPTIONAL_SHELL));
 
 // ─── PHASE 0: install + activate + basic fetch caching ──────────────
 self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(CACHE_URLS)).catch(() => {})
-  );
-  self.skipWaiting();
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    // Per-asset results: a missing optional asset must not abort the shell.
+    const results = await Promise.allSettled(CACHE_URLS.map((url) => cache.add(url)));
+    const failedMandatory = [];
+    results.forEach((result, index) => {
+      const url = CACHE_URLS[index];
+      if (result.status === 'rejected') {
+        if (MANDATORY_SHELL.has(url)) failedMandatory.push(url);
+        else console.warn('SW optional shell asset failed:', url, result.reason);
+      }
+    });
+    if (failedMandatory.length) {
+      // Rejecting waitUntil fails the install; the browser discards this
+      // worker and keeps the previously active worker.
+      throw new Error('SW install aborted — mandatory shell assets failed: ' + failedMandatory.join(', '));
+    }
+    // Only a fully verified mandatory shell may activate immediately.
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', (event) => {
