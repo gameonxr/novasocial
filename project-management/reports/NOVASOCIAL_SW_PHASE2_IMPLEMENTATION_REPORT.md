@@ -26,7 +26,7 @@ Owner-approved A and B were implemented on `Branch2` in two bounded commits. C (
 |---|---|---|
 | A | `6f60b094ade0ebca7c38569d2b950e5d85612fe7` | fix(sw): fail install safely when a mandatory shell asset cannot be cached |
 | B | `59369460adae553b4390325e33d04bc33fce3f14` | feat(sw): release-time cache version stamping with a non-deployable placeholder |
-| Docs | pending after this report | docs: Phase 2 ledgers, handoff, migration map, reports |
+| Docs | `087f233000c52f56a5b64203caa01ab225bdd59d` | docs: record Phase 2 service-worker repair, ledgers, and evidence reports |
 
 The seven GLM-3 commits remain intact at `40c66fa2..2fd98b56`.
 
