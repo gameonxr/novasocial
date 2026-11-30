@@ -100,8 +100,10 @@
 
 | ID | Summary | Status |
 |----|---------|--------|
-| HA-M5 | sw.js cache name never versioned (novasocial-v1) + cache-first policy — stale-module risk after deploys | DEFERRED (deploy-gated, owner decision) |
-| PL-1 | sw.js caches non-OK responses (`cache.put` on 404/5xx) — one failed fetch becomes a permanent cache-first failure for that URL | OPEN (deferred — owner decision; record from 2026-09-29 outgoing-call investigation) |
+| HA-M5 | sw.js cache name never versioned + cache-first policy — stale-module risk after deploys | FIXED (2026-11-30, Phase 2 — release-time stamping `CACHE_VERSION`/`RELEASE_ID`; commit 59369460; placeholder rejected by `scripts/stamp-sw-release.js --check`; contract harness verifies both states) |
+| PL-1 | sw.js caches non-OK responses (`cache.put` on 404/5xx) — one failed fetch becomes a permanent cache-first failure for that URL | FIXED (822d0b8c; Phase 1/2 evidence — both cache-put paths guard on `response.ok`) |
+| PL-2 | sw.js install: atomic `cache.addAll` + swallowed rejection + unconditional `skipWaiting` → empty shell cache on a missing asset | FIXED (2026-11-30, Phase 2 A — per-asset `Promise.allSettled` + explicit mandatory check; commit 6f60b094; lifecycle harness P1-P4 PASS) |
+| PL-3 | sw.js activation deletes all non-current caches immediately → old open page can 404 on a removed lazy chunk | OPEN (HUMAN-DECISION — deferred; separate investigation of removed/same-URL/old-new/rollback/storage; activation policy unchanged) |
 
 ## issues/code-hygiene/CODE_HYGIENE_ISSUES.md
 
