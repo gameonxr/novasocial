@@ -5,7 +5,9 @@
 **Date:** 2026-12-01
 **Branch:** `Branch2`
 **Local HEAD before reconciliation:** `866ee3f85f32603ad897c9348478af9cf7976dc6`
-**Reconciliation commit:** `adeedf9d` (full SHA recorded below)
+**Reconciliation commit:** `adeedf9d72b903b4dc1f66445919967d4d82a677`
+**Report commit:** `b41224fd52d3fbd32850ea64f8248f977bfdc22b`
+**Final HEAD:** `02aa6e0b7ecc8839bc452dcc46e632c39d23ee14`
 **Remote base:** `2e1fc2e8759898c8d5267ff45bfdc87526f29b2a`
 **Protected `origin/main`:** `df54898365bc6994b4e321cebc68313a8916fdf4`
 
@@ -171,7 +173,7 @@ The readiness harness failed at `local HEAD must match origin/Branch2`; the stal
 
 ### 5.2 After reconciliation — post-push simulation
 
-A disposable clone was created at HEAD, `origin/Branch2` was set to local HEAD, and the reconciled harness was committed. This is the state immediately after a normal push.
+A disposable clone was created at the final HEAD `02aa6e0b7ecc8839bc452dcc46e632c39d23ee14` with `origin/Branch2` equal to HEAD. This is the state immediately after a normal push. The result below is from that final simulation.
 
 ```
 BRANCH2_FINAL_READINESS_HARNESS=PASS
@@ -192,7 +194,7 @@ TOTAL=326 PASSED=326 FAILED=0
 
 ### 5.3 After reconciliation — actual repo (HEAD not yet pushed)
 
-The actual repo still fails the two HEAD-alignment assertions because `origin/Branch2` is `2e1fc2e8` and local HEAD is ahead. The content assertions pass; the only remaining failures are:
+The actual repo (final HEAD `02aa6e0b7ecc8839bc452dcc46e632c39d23ee14`, clean worktree) runs `TOTAL=326 PASSED=324 FAILED=2`. The content assertions pass; the only remaining failures are the two HEAD-alignment assertions, because `origin/Branch2` is `2e1fc2e8` and local HEAD is ahead:
 
 - `branch2-final-readiness`: `local HEAD must match origin/Branch2`.
 - `branch2-only-safety`: `local Branch2 must match origin/Branch2` (and worktree clean after this report is committed).
@@ -217,6 +219,6 @@ Expected after the normal push: **326/326**.
 
 **RECONCILIATION COMPLETE — PUSH-READY ON CONTENT, HEAD-GATED ON PUBLICATION**
 
-The readiness harness now reflects the current demand-loading architecture without weakening any meaningful coverage. The post-push simulation is **326/326**. The only remaining local failures are the two HEAD-alignment assertions, which resolve after the normal fast-forward push.
+The readiness harness now reflects the current demand-loading architecture without weakening any meaningful coverage. The final post-push simulation at HEAD `02aa6e0b7ecc8839bc452dcc46e632c39d23ee14` is **TOTAL=326 PASSED=326 FAILED=0**. The actual repo is **324/326** with only the two HEAD-alignment assertions failing; they resolve after the normal fast-forward push.
 
 No runtime file, production data, or Vercel configuration was changed. No push was performed.
